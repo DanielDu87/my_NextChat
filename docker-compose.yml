@@ -48,7 +48,7 @@ services:
   # 本地开发环境 - 热加载模式
   # 代码修改后自动刷新，无需重启容器
   # ---------------------------------------------------------------------------
-  nextchat-dev:
+  dev:
     profiles: [dev]
     build:
       context: .
@@ -165,7 +165,7 @@ services:
   # ---------------------------------------------------------------------------
   # 生产环境 - 服务器部署（使用本地构建）
   # ---------------------------------------------------------------------------
-  nextchat-production:
+  production:
     profiles: [production, no-proxy]
     build:
       context: .
@@ -188,7 +188,7 @@ services:
         - BUILD_COMMIT_HASH=${BUILD_COMMIT_HASH:-unknown}
         - NEXT_PUBLIC_DEFAULT_SYNC_USER_ID=${NEXT_PUBLIC_DEFAULT_SYNC_USER_ID:-user:admin}
     image: nextchat:${IMAGE_TAG:-latest}
-    container_name: nextchat
+    container_name: nextchat-production
     restart: unless-stopped
     ports:
       - "${PORT:-3000}:3000"
@@ -298,7 +298,7 @@ services:
       context: ./scripts/code-interpreter
       dockerfile: Dockerfile
     image: codeinterpreter-api-local:latest
-    container_name: codeinterpreter-local
+    container_name: nextchat-codeinterpreter-local
     restart: unless-stopped
     expose:
       - "5000"
@@ -312,10 +312,10 @@ services:
   # ---------------------------------------------------------------------------
   # 生产环境 - 使用官方镜像（快速部署）
   # ---------------------------------------------------------------------------
-  nextchat-official:
+  official:
     profiles: [official]
     image: ${NEXTCHAT_OFFICIAL_IMAGE:-yidadaa/chatgpt-next-web:latest}
-    container_name: nextchat
+    container_name: nextchat-official
     restart: unless-stopped
     ports:
       - "${PORT:-3000}:3000"

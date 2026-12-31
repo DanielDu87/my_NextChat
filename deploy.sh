@@ -8,58 +8,61 @@ ENV_FILE="$ROOT_DIR/.env.docker"
 ENV_EXAMPLE="$ROOT_DIR/.env.docker.example"
 
 info() { echo "[INFO] $1"; }
-error() { echo "[ERROR] $1" >&2; exit 1; }
+error() {
+	echo "[ERROR] $1" >&2
+	exit 1
+}
 
 check_dependencies() {
-  command -v docker >/dev/null 2>&1 || error "Docker 未安装"
-  docker compose version >/dev/null 2>&1 || error "Docker Compose v2 不可用"
-  [ -x "$SAFE_COMPOSE" ] || error "缺少 $SAFE_COMPOSE"
+	command -v docker >/dev/null 2>&1 || error "Docker 未安装"
+	docker compose version >/dev/null 2>&1 || error "Docker Compose v2 不可用"
+	[ -x "$SAFE_COMPOSE" ] || error "缺少 $SAFE_COMPOSE"
 }
 
 ensure_env_file() {
-  if [ -f "$ENV_FILE" ]; then
-    return
-  fi
+	if [ -f "$ENV_FILE" ]; then
+		return
+	fi
 
-  [ -f "$ENV_EXAMPLE" ] || error "缺少 $ENV_EXAMPLE"
-  cp "$ENV_EXAMPLE" "$ENV_FILE"
-  info "已创建 $ENV_FILE，请先补齐必要配置后重新执行。"
-  exit 0
+	[ -f "$ENV_EXAMPLE" ] || error "缺少 $ENV_EXAMPLE"
+	cp "$ENV_EXAMPLE" "$ENV_FILE"
+	info "已创建 $ENV_FILE，请先补齐必要配置后重新执行。"
+	exit 0
 }
 
 run_compose() {
-  "$SAFE_COMPOSE" --env-file "$ENV_FILE" "$@"
+	"$SAFE_COMPOSE" --env-file "$ENV_FILE" "$@"
 }
 
 deploy_dev() {
-  info "启动本地开发环境"
-  run_compose --profile dev build
-  run_compose --profile dev up -d
-  info "查看日志: $SAFE_COMPOSE --env-file .env.docker --profile dev logs -f nextchat-dev"
+	info "启动本地开发环境"
+	run_compose --profile dev build
+	run_compose --profile dev up -d
+	info "查看日志: $SAFE_COMPOSE --env-file .env.docker --profile dev logs -f dev"
 }
 
 deploy_no_proxy() {
-  info "启动生产环境（直连数据库）"
-  run_compose --profile no-proxy build
-  run_compose --profile no-proxy up -d
-  info "查看日志: $SAFE_COMPOSE --env-file .env.docker --profile no-proxy logs -f nextchat-production"
+	info "启动生产环境（直连数据库）"
+	run_compose --profile no-proxy build
+	run_compose --profile no-proxy up -d
+	info "查看日志: $SAFE_COMPOSE --env-file .env.docker --profile no-proxy logs -f production"
 }
 
 deploy_ssh_tunnel() {
-  info "启动生产环境（SSH 隧道数据库）"
-  run_compose --profile no-proxy --profile ssh-tunnel build
-  run_compose --profile no-proxy --profile ssh-tunnel up -d
-  info "查看日志: $SAFE_COMPOSE --env-file .env.docker --profile no-proxy --profile ssh-tunnel logs -f nextchat-production"
+	info "启动生产环境（SSH 隧道数据库）"
+	run_compose --profile no-proxy --profile ssh-tunnel build
+	run_compose --profile no-proxy --profile ssh-tunnel up -d
+	info "查看日志: $SAFE_COMPOSE --env-file .env.docker --profile no-proxy --profile ssh-tunnel logs -f production"
 }
 
 deploy_official() {
-  info "启动官方镜像"
-  run_compose --profile official up -d
-  info "查看日志: $SAFE_COMPOSE --env-file .env.docker --profile official logs -f nextchat"
+	info "启动官方镜像"
+	run_compose --profile official up -d
+	info "查看日志: $SAFE_COMPOSE --env-file .env.docker --profile official logs -f nextchat"
 }
 
 show_help() {
-  cat <<'EOF'
+	cat <<'EOF'
 NextChat 部署脚本
 
 用法:
@@ -80,31 +83,31 @@ EOF
 }
 
 main() {
-  local mode="${1:-dev}"
+	local mode="${1:-dev}"
 
-  check_dependencies
-  ensure_env_file
+	check_dependencies
+	ensure_env_file
 
-  case "$mode" in
-    dev)
-      deploy_dev
-      ;;
-    no-proxy|production)
-      deploy_no_proxy
-      ;;
-    ssh-tunnel)
-      deploy_ssh_tunnel
-      ;;
-    official)
-      deploy_official
-      ;;
-    help|--help|-h)
-      show_help
-      ;;
-    *)
-      error "未知模式: $mode"
-      ;;
-  esac
+	case "$mode" in
+	dev)
+		deploy_dev
+		;;
+	no-proxy | production)
+		deploy_no_proxy
+		;;
+	ssh-tunnel)
+		deploy_ssh_tunnel
+		;;
+	official)
+		deploy_official
+		;;
+	help | --help | -h)
+		show_help
+		;;
+	*)
+		error "未知模式: $mode"
+		;;
+	esac
 }
 
 main "$@"

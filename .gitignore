@@ -69,3 +69,4 @@ app/mcp/mcp_config.json
 
 # 本地构建缓存
 .cache/
+/nextchat-image-*.tar

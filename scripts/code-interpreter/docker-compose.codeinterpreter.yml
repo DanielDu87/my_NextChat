@@ -15,7 +15,7 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-    container_name: codeinterpreter
+    container_name: code-interpreter-codeinterpreter
     restart: unless-stopped
 
     ports:

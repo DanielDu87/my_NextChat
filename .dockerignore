@@ -63,6 +63,7 @@ dist
 
 # Gatsby files
 .cache/
+nextchat-image-*.tar
 
 
 # Vuepress build output

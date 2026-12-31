@@ -67,6 +67,14 @@
 
 ## 3. 标准重部署流程
 
+从本机构建主机运行 `./run` 并选择 `6`。问卷使用项目宝塔配置和环境变量作为默认值，默认选择本机构建并上传，也可改选服务器在 `tmux` 中构建，或直接传输已有镜像。按回车使用当前默认项，最后按 `2` 取消。部署使用服务器现有的 `.env.baota`，按服务器架构交付镜像。启动后执行 pg_hba 适配、配置接口与数据库健康检查、DockerSite 容器 ID 同步与访问检查，并按运行白名单自动将额外文件移入部署目录旁的 `.run-archives`。
+
+需要分步交付时，在构建主机选择 `3` 导出、`4` 上传，再在服务器项目目录运行 `./run` 选择 `5` 启动。上传会备份将被覆盖的文件。选项 `6` 在最终部署确认前明确写明会把运行白名单外全部文件移入 `.run-archives`；确认后自动归档，不再二次询问，归档可按原相对路径恢复。Docker 默认只保留 `run`、`docker-compose.baota.yml`、`.env.baota`、当前架构镜像 tar、配置的运行时附加文件以及 `scripts/fix-pg-hba.sh`、`scripts/sync-baota-dockersite-container-id.sh`。需要额外运行文件时写入 `BAOTA_RUNTIME_KEEP`（空格分隔相对路径）。`.git`、旧环境备份、源码、文档、SQL、缓存、Dockerfile 和未声明脚本都会移出部署目录。服务器构建使用上传源码对应的本机 Git 提交信息。
+
+项目默认通过 `config/baota-panel.json` 执行 `BAOTA_PANEL_PLAN`，在 `run` 内自动处理项目名备注、DockerSite 登记或复用、HTTPS 证书、每日备份和 ACME 续签。已有证书和站点会先只读核对，匹配时沿用；缺失时才申请证书。备份命令直接调用脚本时会核对并补齐仅所有者可执行权限。缺失且需要新建面板对象时才使用 `BAOTA_PANEL_API_KEY`。证书申请前必须在部署服务器核对 DNS。启用方法见共享 `baota-docker-deploy` Skill 的 `references/run-panel-operations.md`。
+
+### 手动运维命令
+
 所有长时间部署必须放入 `tmux`，避免 SSH 断开导致构建中断。
 宝塔生产 Compose 要求构建时必须注入 Git 提交哈希和时间；绕过
 `scripts/docker-compose-safe.sh` 会直接报错，不再生成界面版本为 `unknown` 的镜像。

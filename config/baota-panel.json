@@ -1,0 +1,33 @@
+{
+  "ssh": "ss",
+  "project": "my_NextChat",
+  "domain": "chat.dyxcloud.com",
+  "directory": "/www/dk_project/my_NextChat",
+  "tasks": [
+    {
+      "action": "docker-site",
+      "container": "nextchat",
+      "port": 3000,
+      "ssl": true,
+      "ipv4": "42.193.15.117"
+    },
+    {
+      "action": "pgsql",
+      "name": "nextchat"
+    },
+    {
+      "action": "pgsql",
+      "name": "nextchat_backup"
+    },
+    {
+      "action": "backup",
+      "name": "nextchat-pgdump",
+      "script": "/www/backup/database/pgsql/nextchat-pgdump.sh",
+      "hour": 3,
+      "minute": 30
+    },
+    {
+      "action": "tls-renewal-check"
+    }
+  ]
+}

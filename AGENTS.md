@@ -18,9 +18,9 @@
 - 默认使用 [scripts/docker-compose-safe.sh](./scripts/docker-compose-safe.sh) 包装 `docker compose`
 - 不要直接执行 `docker compose build`
   因为部分环境会在 `~/.docker/buildx/activity` 报权限错误；包装脚本会自动把 `BUILDX_CONFIG` 指向 `/tmp/nextchat-docker-buildx`
-- 本地热加载测试默认免登录：启动或重建 `nextchat-dev` 时必须用命令行临时覆盖 `NEXTCHAT_DISABLE_AUTH=true`
+- 本地热加载测试默认免登录：启动或重建 `dev` 时必须用命令行临时覆盖 `NEXTCHAT_DISABLE_AUTH=true`
 - 本地免登录模式默认就是 `ccc` 用户，读写和操作都按 `ccc` 处理；用户切换等功能应保持正常
-- 本地热加载读取远端聊天记录时，使用项目内 `postgres-ssh-tunnel` 容器连接服务器 PostgreSQL；本地用 SSH key 免密，不输入密码，`nextchat-dev` 用 `PGHOST=postgres-ssh-tunnel PGPORT=5432` 连接隧道服务
+- 本地热加载读取远端聊天记录时，使用项目内 `postgres-ssh-tunnel` 容器连接服务器 PostgreSQL；本地用 SSH key 免密，不输入密码，`dev` 用 `PGHOST=postgres-ssh-tunnel PGPORT=5432` 连接隧道服务
 - 同理，独立备份库（`BACKUP_PGHOST`）也必须命令行覆盖为 `postgres-ssh-tunnel`，否则 `.env.docker` 默认的 `42.193.15.117` 是远程 PG 的公网 IP（PG 不监听公网，只监听 127.0.0.1 / Docker bridge），会导致 `/backup/api_config` 一直显示「暂无备份」且 `/backup/chat` 直接 500
 - 远程部署、宝塔部署、生产环境必须恢复密码鉴权，不要把 `NEXTCHAT_DISABLE_AUTH=true` 写入 `.env.baota` 或生产环境变量
 - 远程部署、宝塔部署、生产环境默认仍按正常鉴权进入 `admin`
@@ -36,7 +36,7 @@ NEXTCHAT_DISABLE_AUTH=true NEXTCHAT_LOCAL_BYPASS_USER=ccc PGHOST=postgres-ssh-tu
 - 查看日志：
 
 ```bash
-./scripts/docker-compose-safe.sh --env-file .env.docker --profile dev logs -f nextchat-dev
+./scripts/docker-compose-safe.sh --env-file .env.docker --profile dev logs -f dev
 ```
 
 - 停止开发容器：
@@ -206,7 +206,7 @@ PY'
 
 - 任何新增 / 修改 / 删除的功能、页面、API、数据库表、配置项，都必须在**同一轮 commit 内**同步**更新文档**，不允许只改代码留下一份过期文档留给下次清理。
 - **更新文档**优先列表：`README.md`、`CLAUDE.md`、`GEMINI.md`、`DEPLOY.md`、`README_BAOTA.md`、`docs/development.md`、`docs/provider-balance.md`、`docs/db/nextchat-postgres-schema.sql`；新增或重命名的文档必须在 `README.md` 的「文档入口」登记。
-- **删除多余 / 过期文档**：删除 / 重命名页面或文档时，必须彻底移除对应文件并从所有 README / 文档入口清除死链，不保留为「历史背景」。过期 / 临时 / 历史修复总结类文档（fix-*.md、*-summary.md、current-database-audit-*.md 等）如果已经没有参考价值，直接删除；如必须保留作历史参考，须在文档顶部明确标注「⚠️ 已过时，以 *最新文档* 为准」并指向权威文档链接。
+- **删除多余 / 过期文档**：删除 / 重命名页面或文档时，必须彻底移除对应文件并从所有 README / 文档入口清除死链，不保留为「历史背景」。过期 / 临时 / 历史修复总结类文档（fix-_.md、_-summary.md、current-database-audit-*.md 等）如果已经没有参考价值，直接删除；如必须保留作历史参考，须在文档顶部明确标注「⚠️ 已过时，以 *最新文档\* 为准」并指向权威文档链接。
 - schema 版本、表结构、字段、数据矩阵和顶部「以代码为准」日期必须与代码同步更新；新增 DDL 时同步修改 `docs/db/nextchat-postgres-schema.sql`。
 - 提交或部署前必须自检：所有新增 / 修改的功能点是否都有对应文档段落；README 文档入口是否仍然完整；是否存在可以删除的过期文档。
 - 不为了凑文档而堆模板；只写仍然准确、能帮助未来 AI / 工程师快速理解的内容。

@@ -23,7 +23,7 @@
 cp .env.docker.example .env.docker
 HTTP_PROXY= HTTPS_PROXY= ALL_PROXY= ./scripts/docker-compose-safe.sh --env-file .env.docker --profile no-proxy build
 ./scripts/docker-compose-safe.sh --env-file .env.docker --profile no-proxy up -d
-./scripts/docker-compose-safe.sh --env-file .env.docker --profile no-proxy logs -f nextchat-production
+./scripts/docker-compose-safe.sh --env-file .env.docker --profile no-proxy logs -f production
 ```
 
 服务器 `ss` 的标准宝塔 DockerSite 部署：
@@ -96,25 +96,25 @@ env -u https_proxy -u http_proxy -u HTTPS_PROXY -u HTTP_PROXY -u all_proxy -u AL
 
 域名、DockerSite、证书、数据库路径和当前验证步骤统一维护在 [README_BAOTA.md](README_BAOTA.md) 与 [AGENTS.md](AGENTS.md)，不再引用已移除的拆分 Runbook。
 
-## 独立备份数据库（BACKUP_*）
+## 独立备份数据库（BACKUP\_\*）
 
 自 2026-07-09 起，对话备份和 API 配置备份迁移到独立备份库，与主业务库物理隔离，避免
 单点事故波及备份。生产部署必须显式配置以下环境变量（`.env.baota` 已包含示例）：
 
-| 变量 | 必填 | 说明 |
-| --- | --- | --- |
-| `BACKUP_DATABASE_URL` | 优先 | 备份库完整连接字符串，覆盖其他 `BACKUP_PG*` |
-| `BACKUP_PGHOST` | 是 | 备份库主机（未设置 `BACKUP_DATABASE_URL` 时使用） |
-| `BACKUP_PGPORT` | 否 | 备份库端口，默认 `5432` |
-| `BACKUP_PGDATABASE` | 是 | 备份库名（建议 `nextchat_backup`） |
-| `BACKUP_PGUSER` | 是 | 备份库用户名 |
-| `BACKUP_PGPASSWORD` | 是 | 备份库密码 |
-| `BACKUP_PGSSL` | 否 | 是否启用 SSL（true/1/yes/on） |
-| `BACKUP_PGSSLMODE` | 否 | SSL 模式；`require` 启用 SSL，`disable` 关闭 |
-| `BACKUP_PGPOOL_MAX` | 否 | 连接池上限，默认 `5` |
-| `BACKUP_PG_CONNECT_TIMEOUT_MS` | 否 | 连接超时，默认 `10000` |
-| `BACKUP_PG_IDLE_TIMEOUT_MS` | 否 | 空闲超时，默认 `30000` |
-| `BACKUP_PG_RETRY_COUNT` | 否 | 重试次数，默认 `3` |
+| 变量                           | 必填 | 说明                                              |
+| ------------------------------ | ---- | ------------------------------------------------- |
+| `BACKUP_DATABASE_URL`          | 优先 | 备份库完整连接字符串，覆盖其他 `BACKUP_PG*`       |
+| `BACKUP_PGHOST`                | 是   | 备份库主机（未设置 `BACKUP_DATABASE_URL` 时使用） |
+| `BACKUP_PGPORT`                | 否   | 备份库端口，默认 `5432`                           |
+| `BACKUP_PGDATABASE`            | 是   | 备份库名（建议 `nextchat_backup`）                |
+| `BACKUP_PGUSER`                | 是   | 备份库用户名                                      |
+| `BACKUP_PGPASSWORD`            | 是   | 备份库密码                                        |
+| `BACKUP_PGSSL`                 | 否   | 是否启用 SSL（true/1/yes/on）                     |
+| `BACKUP_PGSSLMODE`             | 否   | SSL 模式；`require` 启用 SSL，`disable` 关闭      |
+| `BACKUP_PGPOOL_MAX`            | 否   | 连接池上限，默认 `5`                              |
+| `BACKUP_PG_CONNECT_TIMEOUT_MS` | 否   | 连接超时，默认 `10000`                            |
+| `BACKUP_PG_IDLE_TIMEOUT_MS`    | 否   | 空闲超时，默认 `30000`                            |
+| `BACKUP_PG_RETRY_COUNT`        | 否   | 重试次数，默认 `3`                                |
 
 未配置 `BACKUP_*` 时站内备份功能会**静默不可用**（调度器 try/catch 兜底）。生产灾备
 仍以 PostgreSQL `pg_dump` / 宝塔计划任务为准，**主库和备份库都要纳入备份范围**。
@@ -122,10 +122,12 @@ env -u https_proxy -u http_proxy -u HTTPS_PROXY -u HTTP_PROXY -u all_proxy -u AL
 ### ⚠️ 部署检查清单（避免备份库连接失败）
 
 **1. 密码必须一致**
+
 - `BACKUP_PGPASSWORD` 必须与 PostgreSQL 中该用户对备份库的密码一致
 - 如果备份库和主库是同一个 PostgreSQL 实例，`BACKUP_PGPASSWORD` 应与 `PGPASSWORD` 相同
 
 **2. pg_hba.conf 必须允许容器 IP**
+
 - Docker 容器使用网桥 IP（如 `172.17.0.x`）连接宿主机 PostgreSQL
 - 必须在 `/www/server/pgsql/data/pg_hba.conf` 中添加对应网段规则：
   ```
@@ -135,5 +137,6 @@ env -u https_proxy -u http_proxy -u HTTPS_PROXY -u HTTP_PROXY -u all_proxy -u AL
 - 修改后执行 `su - postgres -c "/www/server/pgsql/bin/pg_ctl reload -D /www/server/pgsql/data"` 重载配置
 
 **3. 环境变量变更需要重建容器**
+
 - `docker restart` 不会重新读取 `.env` 文件
 - 修改 `.env.baota` 后必须 `docker rm -f nextchat` 销毁旧容器，再用 `docker run` 或 `docker-compose up -d --force-recreate` 创建新容器

@@ -1,14 +1,14 @@
 # 仅由根目录 run 载入的本地开发覆盖，不用于生产。
 services:
-  nextchat-dev:
+  dev:
     build:
       args:
         NPM_REGISTRY: ${NPM_REGISTRY:-https://registry.npmjs.org}
         APK_MIRROR: ${ALPINE_MIRROR:-https://dl-cdn.alpinelinux.org/alpine}
       cache_from:
-        - type=local,src=${BUILD_CACHE_DIR}/nextchat-dev
+        - type=local,src=${BUILD_CACHE_DIR}/dev
       cache_to:
-        - type=local,dest=${BUILD_CACHE_DIR}/nextchat-dev,mode=max
+        - type=local,dest=${BUILD_CACHE_DIR}/dev,mode=max
     # 免登录开发服务只监听宿主回环地址。
     ports: !override
       - "127.0.0.1:${PORT:-3000}:3000"

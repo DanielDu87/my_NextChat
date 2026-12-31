@@ -10,11 +10,11 @@
 
 - 菜单 `1`：所有镜像逐项先用对应专属 URL，来源失败先官方，官方仍失败再对适用的其它公共候选测速选源；包括 tag 成功但当前平台子摘要失败的场景。官方鉴权失败停止公共回退，避免泄露潜在私有镜像请求。
 - 菜单 `2`：专属及全局公共候选一起全量测速，选最快成功源重新构建。
-- 菜单 `3`：只读审计，不写文件、不构建、不启动 Docker daemon。
-- `q` 退出；第二级密码显示菜单保留全局模板行为，当前没有本地凭据型服务，因此不会输出远端数据库密码。
-- 非终端逐字符读取：`printf 3 | ./run` 审计，`printf 12 | ./run` 专属覆盖优先并启动，`printf 22 | ./run` 全量测速并启动；空 stdin 默认为 `1`、掩码。
+- `1` 和 `2` 随后询问构建代理。回车默认专属直连、其他走代理，按 `2` 使用全直连。主菜单回车会重新等待选择，`q` 退出。
+- 非终端逐字符读取。`printf 12 | ./run` 使用专属优先和全直连，`printf 22 | ./run` 使用全量测速和全直连。空 stdin 默认专属优先和代理分流。
+- 菜单 `3` 导出生产镜像，`4` 上传同架构镜像及运行配置，`6` 进入宝塔部署。服务器侧通过菜单 `5` 导入并启动。详见 [宝塔部署说明](../README_BAOTA.md#3-标准重部署流程)。
 
-每次选择启动均先审计，再探测软件依赖源，经 `scripts/docker-compose-safe.sh` 注入 `BUILDX_CONFIG` 和当前提交号，调用全局 `docker-build-fastest.sh`，然后 `up -d --no-build --wait`，最后核验宿主 HTTP。不复制全局镜像候选或专属地址，不覆盖全局缓存 TTL。npm、PyPI、Alpine、Debian 包源单独探测，不把镜像覆盖探测宣称为包下载测速；shell 或环境文件中的显式包源变量优先，地址不回显。
+每次启动先做只读审计，再探测 npm、PyPI、Alpine 和 Debian 依赖源。构建经 `scripts/docker-compose-safe.sh` 注入 `BUILDX_CONFIG` 和当前提交号，并调用全局 `docker-build-fastest.sh`。镜像版本核对通过后，脚本保留数据卷并重建容器，跟随启动日志，检查运行镜像和宿主 HTTP。显式配置的包源优先，地址不回显。
 
 `run` 固定载入 `docker-compose.yml + docker-compose.run.yml`，仅启用 `dev + ssh-tunnel + codeinterpreter-local`。Web 端口只监听 `127.0.0.1`，临时使用免登录用户 `ccc`，主库和备份库均通过 SSH 隧道连接远端；不会启用本地 PostgreSQL、修改 `.env.docker` 或生产配置。**应用启动会触发现有数据库初始化及后台备份任务，不能将它视为纯只读操作。** 普通代码修改继续热加载，无需重复运行 `run`。
 
@@ -28,7 +28,7 @@ COMPOSE_PROFILES=dev,ssh-tunnel,codeinterpreter-local \
 COMPOSE_ENV_FILES=.env.docker \
 BUILD_CACHE_DIR="$PWD/.cache/docker-build" \
 ./scripts/docker-compose-safe.sh ps
-# 把末尾 ps 换成 logs -f nextchat-dev 查看日志；不要添加 --build 绕过 run。
+# 把末尾 ps 换成 logs -f dev 查看日志；不要添加 --build 绕过 run。
 ```
 
 ## 对话失败自动故障转移
@@ -231,24 +231,24 @@ NEXTCHAT_DISABLE_AUTH=true NEXTCHAT_LOCAL_BYPASS_USER=ccc \
 约束：
 
 - 必须始终加上 `--profile codeinterpreter-local`，否则插件调用会得到 `proxy_fetch_failed` 502。
-- 镜像基于 `scripts/code-interpreter/Dockerfile` 构建，名称固定为 `codeinterpreter-api-local:latest`；`build` 时同步重建。普通业务代码改动通过 `nextchat-dev` 热加载即可，**不要**重启或重建 Code Interpreter 容器。
+- 镜像基于 `scripts/code-interpreter/Dockerfile` 构建，名称固定为 `codeinterpreter-api-local:latest`；`build` 时同步重建。普通业务代码改动通过 `dev` 热加载即可，**不要**重启或重建 Code Interpreter 容器。
 - 只有改了 `scripts/code-interpreter/Dockerfile`、`requirements.nextchat.txt` 或 `nextchat_runtime.py` 才需要 `--build codeinterpreter-local`。
-- 容器不映射宿主机端口，5000 只通过 Docker 内网暴露给 `nextchat-dev`；生产和灾备仍走 `scripts/code-interpreter/docker-compose.codeinterpreter.yml`（`codeinterpreter-api-baota:latest`）。
+- 容器不映射宿主机端口，5000 只通过 Docker 内网暴露给 `dev`；生产和灾备仍走 `scripts/code-interpreter/docker-compose.codeinterpreter.yml`（`codeinterpreter-api-baota:latest`）。
 
 ## 绘图记录同步合并（DrawList）
 
 `app/utils/sync.ts` 的 DrawList 合并策略按记录 id 取**并集**：本地、当前内存与远端三方的绘图记录全部保留，只剔除任意一端 `deletedTaskIds`（同样取并集，最多 300 条）中的 id，合并结果按 `requestedAt` 倒序。不要改回“哪边 `lastUpdateTime` 新就整体用哪边”：新浏览器启动时任意一次 `markUpdate()` 都会让本地空状态显得更新，从而把远端全部历史覆盖为空（2026-10-21/22 曾两次覆盖 admin 的绘图历史）。删除 / 清空全部依赖 `deletedTaskIds` 跨设备传播。
 
-## 本地容器 DNS 与线程池（nextchat-dev）
+## 本地容器 DNS 与线程池（dev）
 
 宿主机代理（如 Shadowrocket，DNS `198.18.0.2`）对部分域名（例如 `nexus.itssx.com`）只应答 A、不应答 AAAA。Alpine/musl 的 `getaddrinfo` 默认同时查 A + AAAA，会等 5 秒后整体失败（`EAI_AGAIN`）；Node 的 `dns.lookup` 跑在默认只有 4 个线程的 libuv 线程池里，几个慢解析就会让连 `postgres-ssh-tunnel` 的解析也排队超过 `PG_CONNECT_TIMEOUT_MS`，表现为“获取模型 / 余额全部网络失败”和大量 `Connection terminated due to connection timeout`。
 
-`docker-compose.yml` 的 `nextchat-dev` 因此固定：
+`docker-compose.yml` 的 `dev` 因此固定：
 
 - `NODE_OPTIONS=... --require /app/scripts/dev-ipv4-first-dns.cjs`：未指定 family 的解析先只查 IPv4，失败再回退原始解析；
 - `UV_THREADPOOL_SIZE=64`：慢解析不再占满线程池。
 
-只作用于本地开发容器，生产镜像不加载。修改后需重建 `nextchat-dev` 容器（`up -d nextchat-dev`）才会生效，无需重新构建镜像。
+只作用于本地开发容器，生产镜像不加载。修改后需重建 `dev` 容器（`up -d dev`）才会生效，无需重新构建镜像。
 
 ## 服务端鉴权与可靠性约定
 
