@@ -80,10 +80,11 @@ SSH_TUNNEL_HOST=42.193.15.117 SSH_TUNNEL_PORT=222 SSH_TUNNEL_USER=root SSH_TUNNE
    - 执行 `git commit` 后自动执行 `git push`
    - 确保本地提交同步到远程仓库
 
-4. **提交信息格式**
+4. **提交信息格式**（按全局规则 `coding-git.md` §2.1）
    ```
-   YYYY-MM-DD HH:MM 提交内容描述
+   <type>(<scope>): <描述>
    ```
+   例如 `feat: 对齐宝塔部署脚本与文档`；不加日期/时间戳前缀。
 
 ### 提交流程
 
